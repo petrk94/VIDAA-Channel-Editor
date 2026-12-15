@@ -82,6 +82,10 @@ class Handler(BaseHTTPRequestHandler):
                 with tempfile.TemporaryDirectory(dir=s.root) as d:
                     p=Path(d)/'profile.csv'; p.write_bytes(raw); return self.send(load_profile(p))
             payload=json.loads(raw)
+            if path=='/api/quit':
+                self.send({'ok':True})
+                threading.Thread(target=self.server.shutdown,daemon=True).start()
+                return
             with tempfile.TemporaryDirectory(dir=s.root) as d:
                 p=Path(d); s.require()
                 if path=='/api/profile/write':

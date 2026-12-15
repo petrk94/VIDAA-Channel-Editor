@@ -100,5 +100,8 @@
   "reportReady": "Report downloaded. Review before sharing. TV import is not tested by the report.",
   "error": "Error",
   "tv": "TV",
-  "radio": "Radio"
+  "radio": "Radio",
+  "quit": "Quit",
+  "quitConfirm": "Unsaved changes will be lost. Quit anyway?",
+  "quitDone": "Application stopped. You can close this browser tab."
 }

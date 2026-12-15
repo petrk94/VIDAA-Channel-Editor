@@ -100,5 +100,8 @@
   "reportReady": "Bericht heruntergeladen. Vor dem Teilen prüfen. Der Bericht testet keinen TV-Import.",
   "error": "Fehler",
   "tv": "TV",
-  "radio": "Radio"
+  "radio": "Radio",
+  "quit": "Beenden",
+  "quitConfirm": "Nicht gesicherte Änderungen gehen verloren. Wirklich beenden?",
+  "quitDone": "Anwendung beendet. Du kannst dieses Browserfenster schließen."
 }

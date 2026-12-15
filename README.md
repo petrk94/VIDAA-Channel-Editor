@@ -2,17 +2,13 @@
 
 **Linux-first, offline TV channel-list editing.** A small independent open-source project, not affiliated with VIDAA, Toshiba or Hisense. Also designed for Windows and macOS.
 
-**v0.2.0 — experimental.** The supported SQLite layout (`user_version=43`) comes from a Toshiba VIDAA Astra 19.2°E export. The exact model and firmware are not yet recorded; the real TV import and persistence tests are still outstanding. No claims are made for other manufacturers or formats. Help us expand the [compatibility registry](compatibility/README.md).
+**v0.3.0 — experimental.** The supported SQLite layout (`user_version=43`) comes from a Toshiba VIDAA Astra 19.2°E export. The exact model and firmware are not yet recorded; the real TV import and persistence tests are still outstanding. No claims are made for other manufacturers or formats. Help us expand the [compatibility registry](compatibility/README.md).
 
 ## Quick start
 
-Python 3.10+ and a modern browser; no Tkinter, pip, Node.js, internet connection or build step required.
+Extract the ZIP and launch `Start-Windows.bat`, `Start-Linux.sh` or `Start-macOS.command`. The default browser opens automatically. No system installation or administrator rights are required. If Python is missing the launcher downloads a private runtime into `.runtime` (internet needed on that first start). Portable release builds are planned through the included workflow, not included in this source archive. See [Quick start](START-HERE.md) / [Deutsch](START-HIER.md).
 
-```sh
-python3 app.py
-```
-
-On Windows use `py app.py` if `python3` is unavailable. On Linux install Python if necessary (`sudo apt install python3` on Ubuntu/Zorin). The program opens your default browser at a random loopback port. If it does not open, copy the printed URL. Stop the program with Ctrl+C in the terminal. Do not expose the local server over a network; it is a single-user local application. Browser file dialogs and download locations follow the browser/OS settings.
+Developers can still use `python3 app.py`. The local HTTP service listens only on loopback; click Quit to stop it. No TV data leaves the computer.
 
 ## Workflow
 

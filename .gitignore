@@ -9,3 +9,9 @@ __pycache__/
 .env
 .venv/
 compatibility-report*.json
+
+.runtime/
+portable/
+dist/
+build/
+*.spec

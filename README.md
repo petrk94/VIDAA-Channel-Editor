@@ -2,7 +2,7 @@
 
 **Linux-first, offline TV channel-list editing.** A small independent open-source project, not affiliated with VIDAA, Toshiba or Hisense. Also designed for Windows and macOS.
 
-**v0.4.0 — experimental.** The supported SQLite layout (`user_version=43`) comes from a Toshiba VIDAA Astra 19.2°E export. The exact model and firmware are not yet recorded; the real TV import and persistence tests are still outstanding. No claims are made for other manufacturers or formats. Help us expand the [compatibility registry](compatibility/README.md).
+**v0.4.1 — experimental.** The supported SQLite layout (`user_version=43`) comes from a Toshiba VIDAA Astra 19.2°E export. The exact model and firmware are not yet recorded; the real TV import and persistence tests are still outstanding. No claims are made for other manufacturers or formats. Help us expand the [compatibility registry](compatibility/README.md).
 
 ## Quick start
 
@@ -47,3 +47,6 @@ python3 -m unittest discover -s tests -v
 ### v0.4.0: guided use and emergency backups
 
 Larger controls and step-by-step illustrated instructions in English and German. Review the complete before/after channel-number table before saving. Every validated input and generated output is preserved locally in `backups/`, with SHA-256 deduplication, source history and restoration. The app refuses exports from stale editing sessions. See [backup details](docs/backups.md) and the [German beginner guide](docs/guide-de.md). Back up the entire original USB export separately. Never publish local backups.
+
+### v0.4.1: startup reliability
+Initial HTML contains translated labels; dictionaries are embedded in the initial response. Controls remain disabled until initialization succeeds; a visible startup warning remains if JavaScript fails.

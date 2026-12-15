@@ -1,5 +1,5 @@
 """Local browser editor. Python 3.10+, no third-party dependencies."""
-import argparse, json, secrets, tempfile, webbrowser, threading, sys
+import argparse, json, secrets, tempfile, webbrowser, threading, sys, re, html
 from urllib.parse import unquote
 from backups import BackupStore, sha256
 from dataclasses import asdict
@@ -12,6 +12,21 @@ from compatibility_probe import inspect
 WEB = Path(__file__).resolve().parent / 'web'
 APP_ROOT = Path(sys.executable).resolve().parent.parent if getattr(sys, 'frozen', False) else Path(__file__).resolve().parent
 MAX = 32 * 1024 * 1024
+
+def render_index(token, accept_language=''):
+    """Render readable initial HTML; embed locale dictionaries without network fetches."""
+    registry = json.loads((WEB/'locales/index.json').read_text(encoding='utf-8'))
+    dictionaries = {l['code']: json.loads((WEB/'locales'/ (l['code']+'.json')).read_text(encoding='utf-8')) for l in registry}
+    preferred = accept_language.split(',')[0].split(';')[0].strip().lower().split('-')[0]
+    code = preferred if preferred in dictionaries else 'en'
+    strings = {**dictionaries['en'], **dictionaries[code]}
+    markup = (WEB/'index.html').read_text(encoding='utf-8')
+    markup = re.sub(r'(<([a-zA-Z][\w-]*)\b[^<>]*\bdata-t="([^"]+)"[^<>]*>)([^<>]*)(</\2>)',
+                    lambda m: m[1]+html.escape(strings.get(m[3],m[3]))+m[5], markup)
+    markup = re.sub(r'data-placeholder="([^"]+)"',lambda m:m[0]+' placeholder="'+html.escape(strings.get(m[1],m[1]),quote=True)+'"',markup)
+    options = ''.join('<option value="'+html.escape(l['code'],quote=True)+'"'+(' selected' if l['code']==code else '')+'>'+html.escape(l['name'])+'</option>' for l in registry)
+    bundle = json.dumps({'languages':registry,'dictionaries':dictionaries,'default':code},ensure_ascii=False).replace('<','\\u003c')
+    return markup.replace('__TOKEN__',token).replace('__LANG_OPTIONS__',options).replace('<html lang="en">','<html lang="'+html.escape(code,quote=True)+'">').replace('__LOCALE_DATA__',bundle)
 
 class Session:
     def __init__(self, root, backup_root=None):
@@ -87,10 +102,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(): return self.send({'error':'Invalid host'},status=403)
         path=urlsplit(self.path).path
         if path=='/':
-            return self.send((WEB/'index.html').read_text().replace('__TOKEN__',self.session.token).encode(),'text/html; charset=utf-8')
+            return self.send(render_index(self.session.token,self.headers.get('Accept-Language','')).encode('utf-8'),'text/html; charset=utf-8')
         static={'/app.js':('app.js','text/javascript'),'/icons.svg':('icons.svg','image/svg+xml'),'/style.css':('style.css','text/css'),'/locales/en.json':('locales/en.json','application/json'),'/locales/de.json':('locales/de.json','application/json'),'/locales/index.json':('locales/index.json','application/json')}
         # Additional language files are explicitly registered in locales/index.json.
-        for lang in json.loads((WEB/'locales/index.json').read_text()):
+        for lang in json.loads((WEB/'locales/index.json').read_text(encoding='utf-8')):
             code=lang['code']
             if code.isascii() and code.replace('-','').isalnum(): static[f'/locales/{code}.json']=(f'locales/{code}.json','application/json')
         if path not in static: return self.send({'error':'Not found'},status=404)

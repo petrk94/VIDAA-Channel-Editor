@@ -52,6 +52,12 @@ class WebTests(unittest.TestCase):
         p=self.root/'unknown.db'
         with closing(sqlite3.connect(p)) as c,c: c.executescript("CREATE TABLE foo(secret TEXT); INSERT INTO foo VALUES('PRIVATE_CONTENT');")
         report=inspect(p,'Example','TV','unknown'); self.assertFalse(report['editor_read_supported']); self.assertNotIn('PRIVATE_CONTENT',json.dumps(report)); self.assertEqual(report['tv_import_test'],'not_tested')
+    def test_http_initial_markup(self):
+        with urllib.request.urlopen(urllib.request.Request(self.base+"/",headers={"Accept-Language":"de-DE"})) as r:
+            self.assertIn("USB-Stick bereitlegen",r.read().decode("utf-8"))
+        with urllib.request.urlopen(self.base+"/app.js?v=0.4.1") as r:
+            self.assertIn("text/javascript",r.headers["Content-Type"])
+            self.assertIn(b"locale-data",r.read())
     def test_locales(self):
         en=json.loads((WEB/'locales/en.json').read_text()); de=json.loads((WEB/'locales/de.json').read_text()); self.assertEqual(set(en),set(de))
         for key in en: self.assertEqual(sorted(re.findall(r'\{\w+\}',en[key])),sorted(re.findall(r'\{\w+\}',de[key])))

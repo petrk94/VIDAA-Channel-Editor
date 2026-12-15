@@ -143,5 +143,7 @@
   "backupUnavailable": "Datei fehlt",
   "sourceChanged": "Die Ausgangsdatei wurde in dieser Sitzung erneut geöffnet oder gewechselt (z. B. in einem anderen Tab). Öffne die gewünschte Datei erneut.",
   "previewRequired": "Die Änderungen müssen erneut geprüft werden.",
-  "backupOpenConfirm": "Diese Sicherung öffnen? Aktuelle ungespeicherte Änderungen werden verworfen."
+  "backupOpenConfirm": "Diese Sicherung öffnen? Aktuelle ungespeicherte Änderungen werden verworfen.",
+  "startup": "Das Programm startet. Bleibt dieser Hinweis sichtbar, lade die Seite mit Strg+R neu. Falls das nicht hilft, konnte JavaScript nicht starten. Beende das Programm und starte es erneut. Es wurde keine Datei verändert.",
+  "startupError": "Das Programm konnte nicht starten. Lade die Seite neu oder starte das Programm erneut."
 }

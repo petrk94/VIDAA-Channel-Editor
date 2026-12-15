@@ -143,5 +143,7 @@
   "backupUnavailable": "File missing",
   "sourceChanged": "The source file was reopened or changed in this session (for example in another tab). Reopen the file you want to edit.",
   "previewRequired": "Check the changes again before downloading.",
-  "backupOpenConfirm": "Open this backup? Unsaved changes will be discarded."
+  "backupOpenConfirm": "Open this backup? Unsaved changes will be discarded.",
+  "startup": "The editor is starting. If this message remains, reload the page with Ctrl+R. If it still appears, JavaScript could not start. Close the app and start it again. No file has been changed.",
+  "startupError": "The editor could not start. Reload the page or restart the app."
 }

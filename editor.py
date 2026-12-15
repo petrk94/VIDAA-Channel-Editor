@@ -9,7 +9,7 @@ import tempfile
 import os
 from contextlib import closing
 
-VERSION = '0.4.0'
+VERSION = '0.4.1'
 FIELDS = ('name', 'uuid', 'encrypted', 'hd', 'oid', 'tid', 'sid')
 
 @dataclass(frozen=True)

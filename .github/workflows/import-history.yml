@@ -1,0 +1,72 @@
+name: Import verified historical releases
+on:
+  push:
+    branches: [archive-import]
+permissions:
+  contents: write
+concurrency:
+  group: verified-archive-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archive and exact history
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '9d234c3a04fbef0c2112440b5b6ec5cc7d31b9ab62f27b0d2d0774683484213a  import/vidaa-github-publication.zip' | sha256sum -c -
+          unzip -q import/vidaa-github-publication.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/vidaa-publication"
+          sha256sum -c SHA256SUMS
+          git bundle verify vidaa-channel-editor.bundle
+          cd "$GITHUB_WORKSPACE"
+          git fetch "$RUNNER_TEMP/vidaa-publication/vidaa-channel-editor.bundle" refs/heads/main:refs/remotes/archive/main 'refs/tags/*:refs/tags/*'
+          test "$(git rev-parse refs/remotes/archive/main)" = 'f7e456325bf73ff80388eb0bdfc0ac1c300be566'
+          test "$(git rev-parse v0.1.0)" = '29db90bce4b5b91abdb3f01e8a4c3cfb7cf25589'
+          test "$(git rev-parse v0.2.0)" = '1a8e3cbdf9120d1d3fbf02b340b66296740763e7'
+          test "$(git rev-parse v0.3.0)" = '7bbb53549f67e3da92e90d692f7db7160e476fd0'
+          test "$(git rev-parse v0.4.0)" = 'd4367ba0f0cfbdaf1b65a224c74c208b6b984b0b'
+          test "$(git rev-parse v0.4.1)" = 'ce7fff6032459d347e29bf1ea9c9401caa0088f2'
+          git fsck --full
+      - name: Preserve initial commit and publish original annotated tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          current="$(git rev-parse FETCH_HEAD)"
+          imported='f7e456325bf73ff80388eb0bdfc0ac1c300be566'
+          if [ "$current" = '0b8e1326815010e36adf92248fd4ff632924e544' ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            merged="$(git commit-tree "$imported^{tree}" -p "$current" -p "$imported" -m 'Import complete VIDAA Channel Editor history through v0.4.1')"
+            git push --atomic origin "$merged:refs/heads/main" refs/tags/v0.1.0 refs/tags/v0.2.0 refs/tags/v0.3.0 refs/tags/v0.4.0 refs/tags/v0.4.1
+          elif git merge-base --is-ancestor "$imported" "$current" && [ "$(git rev-parse "$current^{tree}")" = "$(git rev-parse "$imported^{tree}")" ]; then
+            echo 'History already imported; checking original tags.'
+            git push --atomic origin refs/tags/v0.1.0 refs/tags/v0.2.0 refs/tags/v0.3.0 refs/tags/v0.4.0 refs/tags/v0.4.1
+          else
+            echo 'Main changed unexpectedly; refusing to overwrite it.'
+            exit 1
+          fi
+      - name: Publish unmodified historical ZIPs and release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/vidaa-publication"
+          for tag in v0.1.0 v0.2.0 v0.3.0 v0.4.0 v0.4.1; do
+            asset="releases/vidaa-channel-editor-$tag.zip"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release $tag already exists; do not overwrite."
+            else
+              gh release create "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "VIDAA Channel Editor $tag" --notes-file "notes/$tag.md"
+            fi
+            verify="$(mktemp -d)"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$(basename "$asset")" --dir "$verify"
+            cmp "$asset" "$verify/$(basename "$asset")"
+          done
+          echo 'All five original release ZIPs verified byte for byte.'

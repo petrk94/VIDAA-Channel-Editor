@@ -1,6 +1,6 @@
 # Contributing / Mitmachen
 
-Everyone is welcome to test, translate, report problems or contribute support for other TV models. We are Linux-first and welcome Windows/macOS testing too. Do not assume that all VIDAA TVs or all SQLite channel lists are compatible.
+Everyone is welcome to test, translate, report problems or contribute support for other TV models. Testing on Linux, Windows and macOS is welcome. Do not assume that all VIDAA TVs or all SQLite channel lists are compatible.
 
 ## Test an unknown export without editing it
 

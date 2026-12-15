@@ -22,7 +22,7 @@ jobs:
           unzip -q import/vidaa-github-publication.zip -d "$RUNNER_TEMP"
           cd "$RUNNER_TEMP/vidaa-publication"
           sha256sum -c SHA256SUMS
-          git bundle verify vidaa-channel-editor.bundle
+          git -C "$GITHUB_WORKSPACE" bundle verify "$RUNNER_TEMP/vidaa-publication/vidaa-channel-editor.bundle"
           cd "$GITHUB_WORKSPACE"
           git fetch "$RUNNER_TEMP/vidaa-publication/vidaa-channel-editor.bundle" refs/heads/main:refs/remotes/archive/main 'refs/tags/*:refs/tags/*'
           test "$(git rev-parse refs/remotes/archive/main)" = 'f7e456325bf73ff80388eb0bdfc0ac1c300be566'

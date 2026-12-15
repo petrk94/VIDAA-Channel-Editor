@@ -1,0 +1,17 @@
+name: Bug report
+description: Report an editor or workflow problem
+title: '[Bug] '
+body:
+  - type: input
+    id: env
+    attributes:
+      label: Editor version, OS, browser
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, expected behavior, actual behavior
+      description: Do not attach original DBs, SQL dumps or private identifiers.
+    validations:
+      required: true

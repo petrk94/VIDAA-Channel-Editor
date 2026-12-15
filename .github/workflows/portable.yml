@@ -1,0 +1,48 @@
+name: Portable browser app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux-x64
+          - os: windows-latest
+            target: windows-x64
+          - os: macos-15-intel
+            target: macos-x64
+          - os: macos-14
+            target: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: python -m pip install pyinstaller==6.16.0
+      - run: python -m PyInstaller --noconfirm --onedir --name VIDAA-Channel-Editor --add-data "web:web" app.py
+      - name: Smoke test packaged executable
+        shell: bash
+        run: |
+          exe=dist/VIDAA-Channel-Editor/VIDAA-Channel-Editor
+          if [[ "$RUNNER_OS" == Windows ]]; then exe="$exe.exe"; fi
+          "$exe" --help
+      - name: Package standalone app with starter and guide
+        shell: bash
+        run: |
+          mkdir -p package/portable
+          cp -R dist/VIDAA-Channel-Editor/. package/portable/
+          cp Start-Windows.bat Start-Linux.sh Start-macOS.command START-HERE.md START-HIER.md LICENSE package/
+          cp -R docs examples package/
+          python -c "import shutil; shutil.make_archive('vidaa-${{ matrix.target }}','zip','package')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vidaa-${{ matrix.target }}
+          path: vidaa-${{ matrix.target }}.zip

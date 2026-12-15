@@ -12,3 +12,5 @@ Ein ggf. mitgeliefertes portables Programm wird bevorzugt. Ansonsten wird vorhan
 Ohne Internet beim ersten Start: Ein portables Release verwenden, sobald verfügbar, oder den bereits vorbereiteten vollständigen Ordner derselben Plattform kopieren. Bei Fehlern: ZIP erneut vollständig entpacken, prüfen, ob der Ordner beschreibbar ist und ob GitHub erreichbar ist. Keine Sicherheitsfunktionen abschalten. Für Entwickler gibt es `VIDAA_OFFLINE=1` (kein Bootstrap-Download), `VIDAA_FORCE_PORTABLE=1` (System-Python überspringen) und `--no-browser`.
 
 Die portablen Release-Pakete werden durch einen vorbereiteten GitHub-Workflow gebaut; sie sind in diesem Quellcode-ZIP noch nicht enthalten. Zum Entfernen genügt es, den entpackten Ordner zu löschen (eigene Exportdateien vorher sichern). Mehr: [Anleitung](docs/guide-de.md).
+
+**Deine Sicherungen:** Beim Öffnen wird das Original automatisch im Ordner `backups/` gespeichert. Auch erzeugte TV-Dateien werden dort gespeichert. Unter Sicherungen im Browser kannst du frühere Dateien wieder öffnen oder herunterladen. Kopiere diesen Ordner vor einem Versionswechsel oder vor dem Löschen der Anwendung an einen sicheren Ort.

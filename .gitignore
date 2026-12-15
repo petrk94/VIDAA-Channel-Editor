@@ -15,3 +15,6 @@ portable/
 dist/
 build/
 *.spec
+
+# Local emergency copies and metadata: never publish
+/backups/

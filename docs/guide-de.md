@@ -1,29 +1,46 @@
-# Anleitung: Senderliste sichern, sortieren und zurückspielen
+# Deine Senderliste ändern – Schritt für Schritt
 
-## 1. Am Fernseher exportieren
+## 1. USB-Stick bereitlegen
 
-Stecke einen unterstützten USB-Stick ein (oft FAT32, aber abhängig vom Gerät). Suche unter Einstellungen → Sender/Empfang nach einem Menü wie „Senderliste exportieren“, „Senderliste übertragen“ oder „Auf USB kopieren“. Die Bezeichnungen sind Beispiele, keine verifizierte Anleitung für jedes Modell. Notiere Modell und Firmware aus den Geräteeinstellungen. Wenn kein Exportmenü vorhanden ist, prüfe das Handbuch; verwende keine undokumentierten Service-Menüs.
+Ein USB-Stick ist ein kleiner tragbarer Speicher für Dateien. Nimm einen leeren Stick oder sichere zuerst alles, was darauf gespeichert ist.
 
-## 2. Original sichern
+**Was ist FAT32?** FAT32 ist eine Art, wie Dateien auf einem USB-Stick gespeichert werden. Viele Fernseher können FAT32 lesen. Wenn dein Stick nicht erkannt wird, schau in die Anleitung des Fernsehers. Das Formatieren löscht alle Dateien auf dem Stick. Sichere sie zuerst.
 
-Am Computer den USB-Stick im Dateimanager öffnen und nach `servicelist.db` suchen. Kopiere den vollständigen Exportordner in eine Sicherung. Behalte den Originalexport unverändert. Manche Fernseher verwenden andere Dateinamen, Container oder Formate; diese sind nicht automatisch kompatibel.
+## 2. Die Senderliste vom Fernseher holen
 
-## 3. Editor starten und Datei öffnen
+1. Suche am Fernseher seitlich oder hinten einen Anschluss mit der Aufschrift USB. Stecke den Stick vorsichtig hinein.
+2. Drücke auf der Fernbedienung Einstellungen oder Menü.
+3. Suche nach Sender, Empfang oder Kanäle. Wähle „Senderliste exportieren“ oder „Auf USB kopieren“. Die Menünamen unterscheiden sich je nach Modell.
+4. Warte, bis der Fernseher die Übertragung bestätigt. Ziehe den Stick erst danach ab.
+5. Stecke ihn in einen USB-Anschluss deines Computers.
 
-Im Projektordner `python3 app.py` starten (Windows: `py app.py`). Im Browser „Start & Import“ öffnen, Datei hineinziehen oder über den normalen Dateidialog auswählen. Alternativ im Dateimanager den gewünschten Ordner öffnen und die Datei ins Browserfenster ziehen. Die App sendet keine Daten ins Internet.
+## 3. Liste öffnen und sortieren
 
-## 4. Sender bearbeiten
+Starte den Editor wie in [START-HIER](../START-HIER.md) erklärt. Klicke auf **Datei auswählen**. Öffne die Datei `servicelist.db` auf dem Stick, eventuell in einem Unterordner. Der Editor legt automatisch eine Notfall-Sicherung an, wenn die Datei unterstützt wird. Die Datei auf deinem Stick bleibt unverändert.
 
-Wähle eine Senderliste (TV oder Radio), dann eine Zeile. „Nach oben“ / „Nach unten“ verschiebt die Zeile um eine Position in der **gesamten** Liste. Mit „An Position verschieben“ gibst du die Zielposition ein; Drag-and-drop verschiebt den Sender zur Zielzeile. Suche und Empfangsfilter wirken nur auf die Anzeige. Die Spalte TV-Nummer zeigt alt → neu. Standardmäßig bleiben vorhandene Nummernplätze erhalten; „Fortlaufend ab 1 nummerieren“ entfernt Lücken in der gewählten Liste. Änderungen werden zunächst nur im Arbeitsspeicher vorgenommen. Rückgängig macht den letzten Schritt rückgängig; Zurücksetzen stellt die ursprüngliche Liste wieder her. TV und Radio können in einer Sitzung bearbeitet werden.
+Klicke auf einen Sender. **Nach oben** und **Nach unten** verschieben ihn um eine Zeile. Gib eine Position ein, um ihn weiter zu verschieben. **Rückgängig** nimmt den letzten Schritt zurück. **Sendernummern ohne Lücken ab 1** nummeriert die ganze ausgewählte Liste neu.
 
-## 5. CSV sichern und später wiederherstellen
+## 4. Prüfen und speichern
 
-„CSV-Profil sichern“ speichert die Reihenfolge der aktiven Liste. Nach einem neuen Sendersuchlauf exportiere die frische Datenbank vom Fernseher, öffne sie und wähle „CSV importieren“. Prüfe die vorgeschlagenen Treffer, wähle bei mehreren Kandidaten die passende Variante anhand der bisherigen Nummer, DVB-Kennung und HD-/Empfangsmerkmale. Fehlende Einträge bleiben unberücksichtigt. Erst mit „Reihenfolge anwenden“ werden die Treffer nach vorne gesetzt, übrige Sender behalten ihre relative Reihenfolge und die Liste wird ab 1 nummeriert. CSV ist kein Ersatz für die DB.
+Klicke auf **Liste speichern**. Die Vorschau zeigt für jeden betroffenen Sender die alte und die neue Nummer. Auch indirekt verschobene Sender stehen in der Tabelle. Klicke auf **TV-Datei herunterladen**. Eine zweite Kopie bleibt im Sicherungsordner.
 
-## 6. Neue Datenbank exportieren und testen
+## 5. Die neue Liste auf den Fernseher bringen
 
-„Prüfen & exportieren“ → „Datenbank herunterladen“. Das Ergebnis heißt `servicelist.db` (der Browser kann bei Namenskonflikten einen Zusatz vergeben). Kopiere es auf den USB-Stick in den ursprünglichen Exportordner, mit dem ursprünglichen Dateinamen. Importiere über das normale Menü des Fernsehers. Prüfe mehrere Sender, Radio sowie die Reihenfolge nach einem Neustart. Ein erneuter Export hilft zu kontrollieren, ob die Änderungen erhalten blieben. Wenn etwas nicht stimmt: die Originaldatei zurückspielen. Ein SQL-Dump ist nur für Sicherung oder Analyse gedacht und kann private technische Daten enthalten.
+1. Öffne den Ordner Downloads oder den gewählten Speicherort.
+2. Sichere den gesamten ursprünglichen USB-Export separat.
+3. Kopiere die neue `servicelist.db` an die Stelle der ursprünglichen Datei auf dem Stick. Achte auf den exakten Dateinamen (kein „(1)“).
+4. Wirf den Stick am Computer sicher aus und stecke ihn in den Fernseher.
+5. Wähle in den Sendereinstellungen „Senderliste importieren“ oder „Von USB laden“. Warte auf die Bestätigung.
+6. Teste einige Sender. Starte den Fernseher neu und prüfe die Reihenfolge.
 
-## 7. Kompatibilität melden
+Wenn etwas nicht funktioniert, lade unter **Sicherungen** die Originaldatei herunter und importiere sie zurück. Bei Geräten mit weiteren Exportdateien müssen diese ebenfalls erhalten bleiben. Ein erfolgreicher Import ist nicht für alle Modelle bestätigt.
 
-Unter „Kompatibilität“ Modell, Hersteller und Firmware eintragen und einen Bericht herunterladen. Wenn das Format nicht unterstützt wird, nutze das separate Skript aus CONTRIBUTING.md. Poste nur den geprüften Bericht und das Testergebnis im GitHub-Issue, niemals die komplette DB. Die genaue Gerätekompatibilität ist noch Gegenstand der Tests.
+## 6. Deine Reihenfolge für später behalten
+
+CSV ist eine kleine Tabelle. **Reihenfolge sichern (CSV)** speichert deine Sortierung, nicht die vollständigen Empfangsdaten. Wenn dein Fernseher die Liste verändert, exportiere eine neue Senderliste, öffne sie im Editor und wähle **Reihenfolge laden (CSV)**. Prüfe die Treffer und wende sie an. Die neuen Empfangsdaten bleiben erhalten.
+
+## 7. Notfall-Sicherungen
+
+Unter **Sicherungen** siehst du gespeicherte Dateien und bearbeitete Exporte. Du kannst jede Version herunterladen oder wieder öffnen. Identische Dateien werden anhand ihres SHA-256-Fingerabdrucks erkannt. Die Sicherungen bleiben nach dem Beenden im Ordner `backups/` der Anwendung. Kopiere den Ordner zusätzlich an einen sicheren Ort. Wenn du das Programmverzeichnis löschst, löschst du auch seine Sicherungen. Nicht öffentlich teilen.
+
+Nur die Originale und erzeugten Exporte werden dauerhaft gesichert, nicht jeder einzelne ungespeicherte Verschiebeschritt. Während der Sitzung ist Rückgängig möglich.

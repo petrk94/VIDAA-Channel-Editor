@@ -22,11 +22,29 @@ class WebTests(unittest.TestCase):
     def test_http_roundtrip(self):
         original=digest(self.src); data=json.loads(self.post('open',self.src.read_bytes())); self.assertEqual(len(data['groups']),2)
         edits=[{'id':6,'media':1,'order':[30,10,20],'compact':True},{'id':6,'media':2,'order':[40],'compact':True}]
-        out=self.root/'download.db'; out.write_bytes(self.post('save',json.dumps({'edits':edits}).encode()))
+        payload={'edits':edits,'revision':data['revision'],'sha256':data['sha256']}
+        preview=json.loads(self.post('preview',json.dumps(payload).encode())); payload['preview']=preview['preview']
+        out=self.root/'download.db'; out.write_bytes(self.post('save',json.dumps(payload).encode()))
         self.assertEqual([c.id for c in Database(out).channels(6)],[30,10,20]); self.assertEqual(Database(out).channels(6,2)[0].number,1); self.assertEqual(digest(self.src),original)
-        dump=self.post('sql',json.dumps({'edits':edits}).encode()); self.assertIn(b'CREATE TABLE',dump)
+        dump=self.post('sql',json.dumps(payload).encode()); self.assertIn(b'CREATE TABLE',dump)
+    def test_preview_required_and_backup_routes(self):
+        data=json.loads(self.post('open',self.src.read_bytes()))
+        edits=[{'id':6,'media':1,'order':[30,10,20],'compact':True}]
+        payload={'edits':edits,'revision':data['revision'],'sha256':data['sha256']}
+        with self.assertRaises(urllib.error.HTTPError): self.post('save',json.dumps(payload).encode())
+        preview=json.loads(self.post('preview',json.dumps(payload).encode()))
+        payload['preview']=preview['preview']
+        wrong={**payload,'edits':[]}
+        with self.assertRaises(urllib.error.HTTPError): self.post('save',json.dumps(wrong).encode())
+        exported=self.post('save',json.dumps(payload).encode())
+        records=json.loads(self.post('backups',b'{}'))['items']; self.assertEqual(len(records),2)
+        self.assertEqual(self.post('backups/download',json.dumps({'key':data['sha256']}).encode()),self.src.read_bytes())
+        reopened=json.loads(self.post('backups/open',json.dumps({'key':data['sha256']}).encode()))
+        self.assertEqual(reopened['sha256'],data['sha256'])
+        with self.assertRaises(urllib.error.HTTPError): self.post('save',json.dumps(payload).encode())
+        self.assertNotEqual(exported,self.src.read_bytes())
     def test_profile_roundtrip(self):
-        self.post('open',self.src.read_bytes()); csv=self.post('profile/write',b'{"id":6,"media":1,"order":[30,10,20]}'); rows=json.loads(self.post('profile/read',csv)); self.assertEqual(rows[0]['name'],'Test SD')
+        data=json.loads(self.post('open',self.src.read_bytes())); csv=self.post('profile/write',json.dumps({'id':6,'media':1,'order':[30,10,20],'revision':data['revision'],'sha256':data['sha256']}).encode()); rows=json.loads(self.post('profile/read',csv)); self.assertEqual(rows[0]['name'],'Test SD')
     def test_reject_no_token(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx: self.post('open',self.src.read_bytes(),False)
         self.assertEqual(ctx.exception.code,403)

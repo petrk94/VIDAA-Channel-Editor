@@ -1,45 +1,49 @@
 # VIDAA Channel Editor
 
-A small offline, cross-platform desktop editor for USB-exported VIDAA SQLite channel lists. Independent community project; not affiliated with VIDAA, Toshiba or Hisense.
+**Linux-first, offline TV channel-list editing.** A small independent open-source project, not affiliated with VIDAA, Toshiba or Hisense. Also designed for Windows and macOS.
 
-**v0.1.0 — experimental.** Target layout: `servicelist.db`, SQLite `user_version=43`, `ServiceItem`, `Service`, `DigitalService`, `Tuner`, `Lcn`, `ServiceList` and `Version`. Based on a Toshiba Astra 19.2°E export analysed in October 2026. Real TV import has not been verified for this implementation. Do not use with a live TV database, other formats or without a backup.
+**v0.2.0 — experimental.** The supported SQLite layout (`user_version=43`) comes from a Toshiba VIDAA Astra 19.2°E export. The exact model and firmware are not yet recorded; the real TV import and persistence tests are still outstanding. No claims are made for other manufacturers or formats. Help us expand the [compatibility registry](compatibility/README.md).
 
-## Run
+## Quick start
 
-Python 3.10+ with Tkinter; no pip dependencies.
+Python 3.10+ and a modern browser; no Tkinter, pip, Node.js, internet connection or build step required.
 
-- Windows/macOS: install Python from python.org (including Tcl/Tk), extract this project and run `python app.py` (or `python3 app.py`).
-- Ubuntu/Zorin: install Python 3.10+ and the matching Tkinter package, then `python3 app.py`. For a system Python older than 3.10, use a newer Python with Tk support. Ubuntu/Zorin: `sudo apt install python3 python3-tk`.
+```sh
+python3 app.py
+```
+
+On Windows use `py app.py` if `python3` is unavailable. On Linux install Python if necessary (`sudo apt install python3` on Ubuntu/Zorin). The program opens your default browser at a random loopback port. If it does not open, copy the printed URL. Stop the program with Ctrl+C in the terminal. Do not expose the local server over a network; it is a single-user local application. Browser file dialogs and download locations follow the browser/OS settings.
 
 ## Workflow
 
-1. Export the channel list using your TV's USB export menu. Keep a separate untouched backup.
-2. Open the exported database. Select the TV or radio group, search, move channels up/down or to a rank. The default preserves existing numeric slots; choose **Number from 1** for compact numbering.
-3. Save to a **new** database. The editor never overwrites an existing file. Only one list/media group is edited per save; to edit another group, reopen the newly saved file.
-4. Export your desired order as a CSV profile. After a new scan, open the fresh TV export, restore the CSV, review ambiguous and missing entries, then save another copy. Restore places matched channels first and compacts the entire selected group; remaining channels keep their relative order. Profile matching requires exact names (case-insensitive) and respects recorded HD/encryption flags; renamed stations may require manual moves.
-5. Copy the new database to USB under the exact filename expected by your TV (typically `servicelist.db`). Import via the TV's normal menu. Verify channels actually tune, then restart and re-export to check persistence. If import fails, stop and restore the original via normal TV controls. Settings menus vary by model.
-6. Optionally export a SQL text dump of the last saved database. SQL is for analysis/backup, not direct USB import. It may include private identifiers or keys; do not post it publicly.
+| Step | Action |
+| --- | --- |
+| 1. Export | On the TV, look in Settings → Channel/Broadcast for the USB channel-list export. Exact menu labels, USB format and folder structure depend on model. |
+| 2. Backup | Copy the original USB export to a safe location. Find `servicelist.db`; do not edit the only copy. |
+| 3. Open | Start the editor and choose/drop the SQLite file. Unsupported layouts are rejected. |
+| 4. Sort | Select a TV or radio group. Search, filter, move up/down, enter a rank, or drag a row. Undo and reset are available. Existing number slots are preserved unless compact numbering is selected. |
+| 5. Profile | Save a CSV for future rescans. Import a saved CSV into a **fresh** TV export, review matches and choose ambiguous entries manually. |
+| 6. Export | Download a new `servicelist.db` (all edited groups included). SQL export is a separate analysis/backup format, not a TV import file. |
+| 7. Test | Copy the new DB to the original export path on USB, using the TV's expected filename. Import through the normal TV menu, check reception, restart and verify persistence. Restore the backup if anything fails. |
 
-## Safety and limitations
+The UI is available in English and German. See [German guide](docs/guide-de.md) and [format notes](docs/format-notes.md).
 
-- Source SHA-256 checked before saving; unknown schema versions, active SQLite sidecars and ServiceItem triggers rejected.
-- Only `ServiceItem.ChannelNumber` is changed on a copy, in a transaction. `Lcn` (broadcaster/operator logical channel numbers), tuning data, UUIDs, encryption flags and other groups are preserved. SQLite integrity and foreign-key checks run before publication of the copy.
-- Multiple same-name services are normal. The profile matcher prefers a unique compatible UUID or DVB tuple (ONID/TSID/SID); remaining ambiguity requires explicit choice. No inference about whether a station is actually on air.
-- The tool does not fix firmware, disable automatic updates, decrypt TV channels or promise persistence. Different hardware, database versions, operators and imports need validation.
-- Example profile: 89 desired free-to-air Astra TV entries, derived from the documented October export; review duplicates and any missing/renamed stations. It is not a current satellite directory.
-- Do not commit real TV exports or full SQL dumps: columns may contain device-specific UUIDs, authorization data or BISS keys. Synthetic fixtures only.
+### CSV profiles
+
+A CSV saves ordering and matching identifiers for **one selected group**. It is not a tuning database. Columns: `position,name,uuid,encrypted,hd,oid,tid,sid`. The first two columns are required. The importer uses exact case-insensitive names, optional HD/encryption constraints, then UUID/DVB identifiers to narrow matches. Missing/ambiguous entries are shown; nothing is silently selected when multiple candidates remain. Review before applying. The matched channels go to the front, the rest keep relative order, and the group is numbered consecutively from 1. The example profile is the 89-channel Astra order from the original project, not a current guaranteed reception list.
+
+### Privacy and safety
+
+All processing is on the computer; no CDN, telemetry, or remote upload. The original file is not modified. The server uses a temporary copy; close the terminal after use. SQL dumps and CSV profiles can include technical identifiers; do not publish them without review. Only share the schema-only compatibility report, not the original DB. The editor does not change encrypted/free flags or tuning data, and cannot decrypt paid channels. SQLite checks cannot prove that a television accepts the file or preserves its order.
+
+## Community and new devices
+
+Users of any TV brand are welcome to experiment **with backups** and submit their findings. See [CONTRIBUTING.md](CONTRIBUTING.md), [device compatibility](compatibility/README.md), and the issue templates. The read-only probe can analyze SQLite schemas even when the editor cannot open them. Device model and firmware are entered manually, because the export does not reliably identify hardware. A matching layout is not proof of successful TV import.
 
 ## Development
 
-`python -m unittest discover -s tests -v`
+```sh
+python3 -m unittest discover -s tests -v
+```
 
-The tests use synthetic databases, not actual television exports. CI is configured for Linux, Windows and macOS; CI results will only exist after pushing to GitHub. GUI and physical TV tests remain open.
-
-## References
-
-- [ChanSort](https://github.com/PredatH0r/ChanSort), an established alternative supporting several VIDAA formats.
-- [Hisense VIDAA U7.6 manual](https://hisense.de/wp-content/uploads/2024/02/90075_MT9618_U76_VIDAA_pdf_large_ger_20240315.pdf), troubleshooting chapter, printed page 89 (lost channel ordering).
-
-## License
-
-MIT. See LICENSE.
+`app.py` serves the local HTTP application, `editor.py` contains the SQLite engine, `web/` contains the UI and locale files, and `compatibility_probe.py` is the standalone diagnostic. See [translation guide](docs/translations.md). MIT license.

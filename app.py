@@ -1,108 +1,108 @@
-"""Tkinter desktop front end. Run with Python 3.10+."""
-import tkinter as tk
-from tkinter import ttk, filedialog, messagebox, simpledialog
+"""Local browser editor. Python 3.10+, no third-party dependencies."""
+import argparse, json, secrets, tempfile, webbrowser, threading
+from dataclasses import asdict
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from editor import Database, VERSION, export_profile, load_profile, candidates, export_sql
+from urllib.parse import urlsplit
+from editor import Database, VERSION, export_profile, load_profile, export_sql
+from compatibility_probe import inspect
 
-class App:
+WEB = Path(__file__).resolve().parent / 'web'
+MAX = 32 * 1024 * 1024
+
+class Session:
     def __init__(self, root):
-        self.root=root; self.db=None; self.order=[]; self.byid={}; self.saved=None; self.groups=[]
-        root.title(f'VIDAA Channel Editor {VERSION}'); root.geometry('980x650'); root.minsize(720,450)
-        top=ttk.Frame(root,padding=10); top.pack(fill='x')
-        for label, fn in [('Open DB',self.open),('Save new DB',self.save),('Export CSV profile',self.profile),('Restore CSV',self.restore),('Export SQL',self.sql)]:
-            ttk.Button(top,text=label,command=lambda f=fn:self.run(f)).pack(side='left',padx=3)
-        bar=ttk.Frame(root,padding=(10,0)); bar.pack(fill='x')
-        self.group=ttk.Combobox(bar,state='readonly',width=37); self.group.pack(side='left'); self.group.bind('<<ComboboxSelected>>',lambda e:self.run(self.switch))
-        self.search=tk.StringVar(); ttk.Label(bar,text='Search:').pack(side='left',padx=(12,4)); ttk.Entry(bar,textvariable=self.search).pack(side='left',fill='x',expand=True)
-        self.search.trace_add('write',lambda *_:self.refresh())
-        self.compact=tk.BooleanVar(); ttk.Checkbutton(bar,text='Number from 1',variable=self.compact,command=self.refresh).pack(side='right',padx=8)
-        body=ttk.Frame(root,padding=10); body.pack(fill='both',expand=True)
-        self.tree=ttk.Treeview(body,columns=('position','number','name','access','hd','dvb'),show='headings',selectmode='browse')
-        for k,label,width in [('position','Rank',65),('number','New no.',80),('name','Channel',300),('access','Access',95),('hd','HD',55),('dvb','ONID / TSID / SID',155)]:
-            self.tree.heading(k,text=label); self.tree.column(k,width=width,stretch=k=='name')
-        self.tree.pack(side='left',fill='both',expand=True)
-        scroll=ttk.Scrollbar(body,orient='vertical',command=self.tree.yview); scroll.pack(side='left',fill='y'); self.tree.configure(yscrollcommand=scroll.set)
-        controls=ttk.Frame(body,padding=(8,0)); controls.pack(side='right',fill='y')
-        for label, fn in [('↑ Up',lambda:self.move(-1)),('↓ Down',lambda:self.move(1)),('Move to rank…',self.move_to),('Reset order',self.reset)]:
-            ttk.Button(controls,text=label,command=lambda f=fn:self.run(f)).pack(fill='x',pady=3)
-        self.status=tk.StringVar(value='Open a USB-exported servicelist.db. Original files stay unchanged.')
-        ttk.Label(root,textvariable=self.status,padding=10,wraplength=900).pack(fill='x')
-    def run(self,fn):
-        try: fn()
-        except Exception as e: messagebox.showerror('VIDAA Channel Editor',str(e),parent=self.root)
+        self.root = Path(root); self.db = None; self.name = ''; self.token = secrets.token_hex(32)
+    def open(self, data, name):
+        path = self.root / (secrets.token_hex(8) + '.db')
+        path.write_bytes(data)
+        try:
+            db = Database(path)
+            if not db.groups: raise ValueError('No TV or radio groups found.')
+            groups = [{'id':i,'name':n,'media':m,'channels':[asdict(c) for c in db.channels(i,m)]} for i,n,m,_ in db.groups]
+        except Exception:
+            path.unlink(missing_ok=True); raise
+        if self.db: self.db.path.unlink(missing_ok=True)
+        self.db = db; self.name = name
+        return {'name':name,'schema':db.user_version,'version':db.version,'groups':groups}
     def require(self):
-        if not self.db or not self.order: raise ValueError('Open a supported database and select a channel list first.')
-    def open(self):
-        path=filedialog.askopenfilename(filetypes=[('SQLite database','*.db'),('All files','*')])
-        if not path: return
-        db=Database(path)
-        if not db.groups: raise ValueError('No TV or radio channels found.')
-        if self.dirty() and not messagebox.askyesno('Discard order?','Open another file and discard the current unsaved order?'): return
-        self.db=db; self.groups=db.groups; self.saved=None
-        self.group['values']=[f'{name} — {"TV" if media==1 else "Radio"} ({n})' for _,name,media,n in self.groups]
-        self.group.current(0); self.load_group()
-    def dirty(self):
-        return bool(self.order) and (self.order != self.original or self.compact.get())
-    def switch(self):
-        if self.dirty() and not messagebox.askyesno('Discard order?','Changing list discards the current edit. Continue?'):
-            self.group.current(self.index); return
-        self.load_group()
-    def load_group(self):
-        self.index=self.group.current(); self.list_id,_,self.media,_=self.groups[self.index]
-        channels=self.db.channels(self.list_id,self.media); self.byid={c.id:c for c in channels}; self.original=list(self.byid); self.order=self.original.copy(); self.compact.set(False); self.search.set(''); self.refresh()
-    def refresh(self):
-        selected=self.tree.selection(); children=self.tree.get_children()
-        if children: self.tree.delete(*children)
-        if not self.order: return
-        slots=list(range(1,len(self.order)+1)) if self.compact.get() else sorted(c.number for c in self.byid.values())
-        query=self.search.get().strip().casefold()
-        for rank,(item,number) in enumerate(zip(self.order,slots),1):
-            ch=self.byid[item]
-            if query and query not in ch.name.casefold(): continue
-            self.tree.insert('','end',iid=str(item),values=(rank,number,ch.name,'Free' if ch.encrypted==0 else 'Encrypted' if ch.encrypted==1 else str(ch.encrypted),'Yes' if ch.hd else 'No',' / '.join(str(v) for v in ch.identity())))
-        if selected and self.tree.exists(selected[0]): self.tree.selection_set(selected[0]); self.tree.see(selected[0])
-        self.status.set(f'{self.db.path.name} | schema {self.db.user_version}, data version {self.db.version} | {len(self.order)} channels | edits affect this list only')
-    def selection(self):
-        self.require(); sel=self.tree.selection()
-        if not sel: raise ValueError('Select a channel first.')
-        return self.order.index(int(sel[0]))
-    def move(self,delta):
-        i=self.selection(); j=max(0,min(len(self.order)-1,i+delta)); self.order.insert(j,self.order.pop(i)); self.refresh()
-    def move_to(self):
-        i=self.selection(); n=simpledialog.askinteger('Move channel','New rank (within full list):',minvalue=1,maxvalue=len(self.order),parent=self.root)
-        if n is not None: self.order.insert(n-1,self.order.pop(i)); self.refresh()
-    def reset(self):
-        self.require(); self.order=self.original.copy(); self.compact.set(False); self.refresh()
-    def save(self):
-        self.require(); path=filedialog.asksaveasfilename(initialfile='servicelist_edited.db',defaultextension='.db',filetypes=[('SQLite database','*.db')])
-        if not path: return
-        count=self.db.save(path,self.list_id,self.media,self.order,self.compact.get()); self.saved=Path(path)
-        messagebox.showinfo('Saved',f'{count} program numbers changed. Original untouched.\nTest USB import on your TV before relying on this file.')
-    def profile(self):
-        self.require(); path=filedialog.asksaveasfilename(defaultextension='.csv',initialfile='channel-order.csv')
-        if path: export_profile(path,[self.byid[i] for i in self.order])
-    def restore(self):
-        self.require(); path=filedialog.askopenfilename(filetypes=[('CSV profile','*.csv')])
-        if not path: return
-        rows=load_profile(path); chosen=[]; missing=[]
-        for row in rows:
-            hits=candidates(row,[self.byid[i] for i in self.order if i not in chosen])
-            if not hits: missing.append(row['name']); continue
-            if len(hits)>1:
-                text='\n'.join(f'{n}: current {c.number}, {c.name}, DVB {c.identity()}, access {c.encrypted}, HD {c.hd}' for n,c in enumerate(hits,1))
-                n=simpledialog.askinteger('Ambiguous channel',f"{row['name']}: choose candidate, or Cancel to abort the whole restore.\n{text}",minvalue=1,maxvalue=len(hits),parent=self.root)
-                if n is None: return
-                chosen.append(hits[n-1].id)
-            else: chosen.append(hits[0].id)
-        if not chosen: raise ValueError('No profile channels matched.')
-        detail=f'{len(chosen)} matched, {len(missing)} missing. Matched channels go to the front; others retain relative order.\nMissing: '+', '.join(missing)
-        if messagebox.askyesno('Apply profile in memory?',detail):
-            self.order=chosen+[i for i in self.order if i not in chosen]; self.compact.set(True); self.refresh()
-    def sql(self):
-        self.require()
-        if not self.saved: raise ValueError('Save a new DB first. SQL export uses the last saved file.')
-        path=filedialog.asksaveasfilename(defaultextension='.sql',initialfile='servicelist_edited.sql')
-        if path: export_sql(self.saved,path)
+        if self.db is None: raise ValueError('Open a database first.')
+    def generate(self, edits, target):
+        self.require(); current=self.db; paths=[]; count=0; seen=set()
+        valid={(i,m) for i,_,m,_ in self.db.groups}
+        try:
+            for e in edits:
+                key=(e['id'],e['media'])
+                if key not in valid or key in seen: raise ValueError('Invalid or duplicate group.')
+                seen.add(key)
+                p=self.root/(secrets.token_hex(8)+'.db'); paths.append(p)
+                count+=current.save(p,*key,e['order'],bool(e['compact']))
+                current=Database(p)
+            if not paths: target.write_bytes(self.db.path.read_bytes())
+            else: paths[-1].replace(target)
+            return count
+        finally:
+            for p in paths: p.unlink(missing_ok=True)
 
-if __name__=='__main__':
-    root=tk.Tk(); App(root); root.mainloop()
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    @property
+    def session(self): return self.server.session
+    def send(self, data, content='application/json; charset=utf-8', status=200, filename=None):
+        if not isinstance(data, bytes): data=json.dumps(data,ensure_ascii=False).encode()
+        self.send_response(status); self.send_header('Content-Type',content); self.send_header('Content-Length',str(len(data)))
+        self.send_header('Cache-Control','no-store'); self.send_header('X-Content-Type-Options','nosniff'); self.send_header('Referrer-Policy','no-referrer'); self.send_header('X-Frame-Options','DENY')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
+        if filename: self.send_header('Content-Disposition',f'attachment; filename="{filename}"')
+        self.end_headers(); self.wfile.write(data)
+    def allowed(self):
+        return self.headers.get('Host') == f'127.0.0.1:{self.server.server_port}'
+    def do_GET(self):
+        if not self.allowed(): return self.send({'error':'Invalid host'},status=403)
+        path=urlsplit(self.path).path
+        if path=='/':
+            return self.send((WEB/'index.html').read_text().replace('__TOKEN__',self.session.token).encode(),'text/html; charset=utf-8')
+        static={'/app.js':('app.js','text/javascript'),'/style.css':('style.css','text/css'),'/locales/en.json':('locales/en.json','application/json'),'/locales/de.json':('locales/de.json','application/json'),'/locales/index.json':('locales/index.json','application/json')}
+        # Additional language files are explicitly registered in locales/index.json.
+        for lang in json.loads((WEB/'locales/index.json').read_text()):
+            code=lang['code']
+            if code.isascii() and code.replace('-','').isalnum(): static[f'/locales/{code}.json']=(f'locales/{code}.json','application/json')
+        if path not in static: return self.send({'error':'Not found'},status=404)
+        file,mime=static[path]; self.send((WEB/file).read_bytes(),mime+'; charset=utf-8')
+    def do_POST(self):
+        if not self.allowed() or self.headers.get('X-Editor-Token')!=self.session.token or self.headers.get('Origin') not in (None,f'http://127.0.0.1:{self.server.server_port}'):
+            return self.send({'error':'Invalid local session'},status=403)
+        try:
+            length=int(self.headers.get('Content-Length','0'))
+            if not 0 < length <= MAX: raise ValueError('File/request too large or empty (max 32 MiB).')
+            raw=self.rfile.read(length); path=urlsplit(self.path).path; s=self.session
+            if path=='/api/open':
+                return self.send(s.open(raw,self.headers.get('X-File-Name','servicelist.db')))
+            if path=='/api/profile/read':
+                with tempfile.TemporaryDirectory(dir=s.root) as d:
+                    p=Path(d)/'profile.csv'; p.write_bytes(raw); return self.send(load_profile(p))
+            payload=json.loads(raw)
+            with tempfile.TemporaryDirectory(dir=s.root) as d:
+                p=Path(d); s.require()
+                if path=='/api/profile/write':
+                    group={c.id:c for c in s.db.channels(payload['id'],payload['media'])}; order=payload['order']
+                    if len(order)!=len(group) or set(order)!=set(group): raise ValueError('Invalid order')
+                    export_profile(p/'profile.csv',[group[i] for i in order]); return self.send((p/'profile.csv').read_bytes(),'text/csv; charset=utf-8',filename='channel-order.csv')
+                if path=='/api/report':
+                    return self.send(inspect(s.db.path,payload.get('manufacturer',''),payload.get('model',''),payload.get('firmware','')))
+                if path in ('/api/save','/api/sql'):
+                    out=p/'servicelist.db'; s.generate(payload['edits'],out)
+                    if path=='/api/sql':
+                        export_sql(out,p/'servicelist.sql'); return self.send((p/'servicelist.sql').read_bytes(),'application/sql',filename='servicelist.sql')
+                    return self.send(out.read_bytes(),'application/octet-stream',filename='servicelist.db')
+            self.send({'error':'Not found'},status=404)
+        except Exception as e: self.send({'error':str(e)},status=400)
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__); parser.add_argument('--port',type=int,default=0); parser.add_argument('--no-browser',action='store_true'); args=parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix='vidaa-editor-') as root, HTTPServer(('127.0.0.1',args.port),Handler) as server:
+        server.session=Session(root); url=f'http://127.0.0.1:{server.server_port}/'; print(f'VIDAA Channel Editor {VERSION}\n{url}\nCtrl+C to stop.',flush=True)
+        if not args.no_browser: threading.Timer(.3,lambda:webbrowser.open(url)).start()
+        try: server.serve_forever()
+        except KeyboardInterrupt: pass
+if __name__=='__main__': main()

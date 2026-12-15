@@ -1,0 +1,50 @@
+name: Device compatibility
+description: Report an export, editor or TV import test
+title: '[Compatibility] '
+body:
+  - type: markdown
+    attributes:
+      value: 'Keep a backup. Do not attach original databases, SQL dumps, keys or serial numbers. Review the schema-only report before posting.'
+  - type: input
+    id: model
+    attributes:
+      label: Manufacturer and exact model
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware / OS version (or unknown)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Editor version and computer OS
+    validations:
+      required: true
+  - type: textarea
+    id: export
+    attributes:
+      label: USB export steps and file format
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Reviewed compatibility-report.json
+      description: Paste or attach only the schema-only diagnostic.
+  - type: textarea
+    id: result
+    attributes:
+      label: Independent test results
+      description: 'Mark each as passed, failed or not tested. Include errors and rollback results.'
+      value: |
+        - TV USB export:
+        - Editor read:
+        - Edited DB integrity:
+        - TV USB import:
+        - Channel reception:
+        - Order after restart:
+    validations:
+      required: true
